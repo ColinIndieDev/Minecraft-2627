@@ -1,6 +1,6 @@
 #include <Core/Window.hpp>
 
-#include "Minecraft.hpp"
+#include "Minecraft/Game.hpp"
 
 int main(void) {
     Game::Init();

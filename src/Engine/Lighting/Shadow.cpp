@@ -4,25 +4,25 @@
 
 namespace DirectionalShadow {
     void CreateFramebuffer(uint32_t resolution, uint32_t totalCascades) {
-        _resolution = resolution;
-        if (resolution <= 0) _resolution = 16;
+        Resolution = resolution;
+        if (resolution <= 0) Resolution = 16;
 
-        glCreateTextures  (GL_TEXTURE_2D_ARRAY, 1, &_depthMaps);
-        glTextureStorage3D(_depthMaps, 1, GL_DEPTH_COMPONENT32F, resolution, resolution, totalCascades);
+        glCreateTextures  (GL_TEXTURE_2D_ARRAY, 1, &DepthMaps);
+        glTextureStorage3D(DepthMaps, 1, GL_DEPTH_COMPONENT32F, resolution, resolution, totalCascades);
 
-        glTextureParameteri (_depthMaps, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTextureParameteri (_depthMaps, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        glTextureParameteri (_depthMaps, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
-        glTextureParameteri (_depthMaps, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
-        glTextureParameterfv(_depthMaps, GL_TEXTURE_BORDER_COLOR, (float[4]){1.0f, 1.0f, 1.0f, 1.0f});
+        glTextureParameteri (DepthMaps, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTextureParameteri (DepthMaps, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTextureParameteri (DepthMaps, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+        glTextureParameteri (DepthMaps, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+        glTextureParameterfv(DepthMaps, GL_TEXTURE_BORDER_COLOR, (float[4]){1.0f, 1.0f, 1.0f, 1.0f});
         
-        glCreateFramebuffers     (1, &_depthMapFbo);
-        glNamedFramebufferTexture(_depthMapFbo, GL_DEPTH_ATTACHMENT, _depthMaps, 0);
+        glCreateFramebuffers     (1, &DepthMapFbo);
+        glNamedFramebufferTexture(DepthMapFbo, GL_DEPTH_ATTACHMENT, DepthMaps, 0);
 
-        glNamedFramebufferDrawBuffer(_depthMapFbo, GL_NONE);
-        glNamedFramebufferReadBuffer(_depthMapFbo, GL_NONE);
+        glNamedFramebufferDrawBuffer(DepthMapFbo, GL_NONE);
+        glNamedFramebufferReadBuffer(DepthMapFbo, GL_NONE);
 
-        if (glCheckNamedFramebufferStatus(_depthMapFbo, GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+        if (glCheckNamedFramebufferStatus(DepthMapFbo, GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
             fprintf(stderr, "Depth Map Framebuffer incomplete\n");
             exit(-1);
         }
@@ -31,9 +31,9 @@ namespace DirectionalShadow {
     void Init(uint32_t resolution, uint32_t totalCascades) {
         CreateFramebuffer(resolution, totalCascades);
 
-        glCreateBuffers  (1, &_matricesUBO);
-        glNamedBufferData(_matricesUBO, sizeof(glm::mat4) * 16, (void *)0, GL_DYNAMIC_DRAW);
-        glBindBufferBase (GL_UNIFORM_BUFFER, 0, _matricesUBO);
+        glCreateBuffers  (1, &MatricesUBO);
+        glNamedBufferData(MatricesUBO, sizeof(glm::mat4) * 16, (void *)0, GL_DYNAMIC_DRAW);
+        glBindBufferBase (GL_UNIFORM_BUFFER, 0, MatricesUBO);
     }
 
     void Resize(uint32_t resolution, uint32_t totalCascades) {
@@ -41,8 +41,8 @@ namespace DirectionalShadow {
     }
 
     void Destroy() {
-        GLUtil::DestroyTexture(_depthMaps);
-        GLUtil::DestroyFramebuffer(_depthMapFbo);
+        GLUtil::DestroyTexture(DepthMaps);
+        GLUtil::DestroyFramebuffer(DepthMapFbo);
     }
 
     void GetFrustumCornersWorldSpace(glm::vec4 corners[8], const glm::mat4 &projection, const glm::mat4 &view) {
@@ -117,12 +117,12 @@ namespace DirectionalShadow {
             fprintf(stderr, "There are %zu light space matrices (only 16 allowed)\n", matrices.size());
             exit(-1);
         }
-        glNamedBufferSubData(_matricesUBO, 0, matrices.size() * sizeof(glm::mat4), matrices.data());
+        glNamedBufferSubData(MatricesUBO, 0, matrices.size() * sizeof(glm::mat4), matrices.data());
     }
 
     void BindDepthMap() {
-        glViewport       (0, 0, _resolution, _resolution);
-        glBindFramebuffer(GL_FRAMEBUFFER, _depthMapFbo);
+        glViewport       (0, 0, Resolution, Resolution);
+        glBindFramebuffer(GL_FRAMEBUFFER, DepthMapFbo);
         glClear          (GL_DEPTH_BUFFER_BIT);
         glEnable         (GL_DEPTH_TEST);
         // No front culling to prevent peter panning because if using this, the shadows are offset wrong

@@ -15,6 +15,7 @@ namespace GLUtil {
         int *channels = NULL;
         int filter = GL_NEAREST;
         int wrapping = GL_CLAMP_TO_EDGE;
+        bool gammaCorrection = true;
     };
 
     struct TextureArrayCreateData {

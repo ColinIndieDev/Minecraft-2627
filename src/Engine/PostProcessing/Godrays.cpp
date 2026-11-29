@@ -4,21 +4,22 @@
 
 namespace Godrays {
     void CreateFramebuffer(uint32_t screenWidth, uint32_t screenHeight) {
-        glCreateFramebuffers(1, &_occlusionFbo);
+        glCreateFramebuffers(1, &OcclusionFbo);
 
-        glCreateTextures(GL_TEXTURE_2D, 1, &_occlusionColorBuffer);
-        glTextureStorage2D(_occlusionColorBuffer, 1, GL_RGBA8, screenWidth, screenHeight);
-        glTextureParameteri(_occlusionColorBuffer, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-        glTextureParameteri(_occlusionColorBuffer, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glCreateTextures  (GL_TEXTURE_2D, 1, &OcclusionColorBuffer);
+        glTextureStorage2D(OcclusionColorBuffer, 1, GL_RGBA8, screenWidth, screenHeight);
 
-        glCreateRenderbuffers(1, &_occlusionRboDepth);
-        glNamedRenderbufferStorage(_occlusionRboDepth, GL_DEPTH_COMPONENT24, screenWidth, screenHeight);
+        glTextureParameteri(OcclusionColorBuffer, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTextureParameteri(OcclusionColorBuffer, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
-        glNamedFramebufferRenderbuffer(_occlusionFbo, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, _occlusionRboDepth);
+        glCreateRenderbuffers     (1, &OcclusionRboDepth);
+        glNamedRenderbufferStorage(OcclusionRboDepth, GL_DEPTH_COMPONENT24, screenWidth, screenHeight);
 
-        glNamedFramebufferTexture(_occlusionFbo, GL_COLOR_ATTACHMENT0, _occlusionColorBuffer, 0);
+        glNamedFramebufferRenderbuffer(OcclusionFbo, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, OcclusionRboDepth);
 
-        if (glCheckNamedFramebufferStatus(_occlusionFbo, GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+        glNamedFramebufferTexture(OcclusionFbo, GL_COLOR_ATTACHMENT0, OcclusionColorBuffer, 0);
+
+        if (glCheckNamedFramebufferStatus(OcclusionFbo, GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
             fprintf(stderr, "Occlusion Framebuffer incomplete\n");
             exit(-1);
         }
@@ -29,15 +30,15 @@ namespace Godrays {
     }
 
     void Resize(uint32_t screenWidth, uint32_t screenHeight) {
-        GLUtil::DestroyFramebuffer(_occlusionFbo);
-        GLUtil::DestroyRenderbuffer(_occlusionRboDepth);
-        GLUtil::DestroyTexture(_occlusionColorBuffer);
+        GLUtil::DestroyFramebuffer (OcclusionFbo);
+        GLUtil::DestroyRenderbuffer(OcclusionRboDepth);
+        GLUtil::DestroyTexture     (OcclusionColorBuffer);
 
         CreateFramebuffer(screenWidth, screenHeight); 
     }
 
     void BindOcclusionFramebuffer() {
-        glBindFramebuffer(GL_FRAMEBUFFER, _occlusionFbo);
+        glBindFramebuffer(GL_FRAMEBUFFER, OcclusionFbo);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     }
 

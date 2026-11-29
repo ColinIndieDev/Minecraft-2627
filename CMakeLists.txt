@@ -108,13 +108,15 @@ add_executable(${CMAKE_PROJECT_NAME}
     src/Engine/Performance/Frustum.cpp
     src/Engine/Performance/HeapTracker.cpp
     src/Engine/Performance/StackTracker.cpp
-    src/Engine/PostProcessing/Bloom.cpp
     src/Engine/PostProcessing/Godrays.cpp
     src/Engine/PostProcessing/HDR.cpp
+    src/Engine/PostProcessing/LensFlare.cpp
+    src/Engine/Effects/Blur.cpp
+    src/Engine/Effects/DownSample.cpp
 
-    src/Chunk.cpp
-    src/Minecraft.cpp
-    src/Config.cpp
+    src/Minecraft/Chunk.cpp
+    src/Minecraft/Game.cpp
+    src/Minecraft/Config.cpp
 )
 
 target_include_directories(${CMAKE_PROJECT_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/Engine)

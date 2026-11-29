@@ -6,6 +6,10 @@ in vec2 texCoords;
 uniform sampler2D hdrBuffer;
 uniform sampler2D bloomBlur;
 uniform sampler2D occlusionBuffer;
+uniform sampler2D lensFlareBuffer;
+uniform sampler2D lensDirt;
+uniform sampler2D starburst;
+
 uniform bool hdr;
 uniform bool bloom;
 uniform float exposure;
@@ -21,8 +25,12 @@ uniform float decay;
 uniform float density;
 uniform float weight;
 uniform float godRayExposure;
+// Lens flare
+uniform float dirtIntensity;
+uniform float starburstIntensity;
+uniform float flareIntensity;
 
-vec3 acesFilm(vec3 x) {
+vec3 AcesFilm(vec3 x) {
     const float a = 2.51;
     const float b = 0.03;
     const float c = 2.43;
@@ -39,7 +47,7 @@ vec3 acesFilm(vec3 x) {
 
 // I know it is risky when i change sth in sunShader, this will not be changed but cannot care less
 #define DISTANCE 500
-vec3 compute_god_ray() {
+vec3 ComputeGodRay() {
     vec3 toSun = normalize(-lightDirection);
     vec3 sunCenter = cameraPos + toSun * DISTANCE;
     vec4 clip = projection * view * vec4(sunCenter, 1.0);
@@ -62,6 +70,14 @@ vec3 compute_god_ray() {
     return result * godRayExposure;
 }
 
+vec3 ComputeLensFlare() {
+    vec3 flare = texture(lensFlareBuffer, texCoords).rgb;
+    vec3 dirt = texture(lensDirt, texCoords).rgb;
+    vec3 star = texture(starburst, texCoords).rgb;
+    vec3 modulation = vec3(1.0) + dirt * dirtIntensity + star * starburstIntensity;
+    return flare * modulation * flareIntensity;
+}
+
 void main() {
     vec3 color = texture(hdrBuffer, texCoords).rgb;
     if (bloom) {
@@ -69,12 +85,13 @@ void main() {
         color += bloomColor;
     }
     if (godRays) {
-        vec3 godRayColor = compute_god_ray();
-        color += godRayColor;
+        color += ComputeGodRay();
     }
 
+    color += ComputeLensFlare();
+
     if (hdr) {
-        color = acesFilm(color * exposure);
+        color = AcesFilm(color * exposure);
     }
 
     color = pow(max(color, vec3(0.0)), vec3(1.0 / 2.2));

@@ -11,12 +11,14 @@
 #include <Environment/Cubemap.hpp>
 #include <Core/Camera3D.hpp>
 #include <Objects/Model.hpp>
+#include <Effects/Blur.hpp>
+#include <Effects/DownSample.hpp>
 
 #include "Chunk.hpp"
 
 #define NUM_WORKER_THREADS 12
 
-#define DEFAULT_VIEW_DISTANCE 32
+#define DEFAULT_VIEW_DISTANCE 16
 
 #define ZNEAR 0.01f
 #define ZFAR 1'000.0f
@@ -61,8 +63,10 @@ namespace Game {
 
     inline Cubemap map;
     inline Frustum frustum;
+    inline BlurBuffer bloomBlur;
 
     inline Model model;
+    inline Model model2;
 
     inline Shader vertexPullShader;
     inline Shader cubemapShader;
@@ -73,6 +77,8 @@ namespace Game {
     inline Shader occlusionShader;
     inline Shader occlusionSunShader;
     inline Shader modelShader;
+    inline Shader downSampleShader;
+    inline Shader lensFlareShader;
 
     inline uint32_t textureArray = 0;
     inline uint32_t textureArrayNormals = 0;

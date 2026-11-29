@@ -8,17 +8,18 @@ uint32_t LoadTextureFromFile(const std::string &path, const std::string &directo
     glCreateTextures(GL_TEXTURE_2D, 1, &id);
     glTextureParameteri(id, GL_TEXTURE_WRAP_S, GL_REPEAT);
     glTextureParameteri(id, GL_TEXTURE_WRAP_T, GL_REPEAT);
-    glTextureParameteri(id, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-    glTextureParameteri(id, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTextureParameteri(id, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_LINEAR);
+    glTextureParameteri(id, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
     int width = 0, height = 0, channels = 0;
     uint8_t *data = stbi_load(filename.c_str(), &width, &height, &channels, STBI_rgb_alpha);
     if (data) {
-        glTextureStorage2D(id, 1, GL_SRGB8_ALPHA8, width, height);
+        int mipLevels = 1 + (int)(floor(log2(fmax(width, height))));
+        glTextureStorage2D(id, mipLevels, GL_SRGB8_ALPHA8, width, height);
         glTextureSubImage2D(id, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, data);
         glGenerateTextureMipmap(id);
     } else {
-        fprintf(stderr, "Failed to load texture at path: %s\n", path.c_str());
+        fprintf(stderr, "Failed to load texture at path: %s\n", filename.c_str());
         exit(-1);
     }
     stbi_image_free(data);

@@ -9,20 +9,20 @@ namespace Sun {
              0.5f,  0.5f 
         };
 
-        glCreateVertexArrays(1, &_vao);
-        glCreateBuffers     (1, &_vbo);
+        glCreateVertexArrays(1, &Vao);
+        glCreateBuffers     (1, &Vbo);
 
-        glNamedBufferData(_vbo, sizeof(vertices), vertices, GL_STATIC_DRAW);
+        glNamedBufferData(Vbo, sizeof(vertices), vertices, GL_STATIC_DRAW);
 
-        glVertexArrayVertexBuffer (_vao, 0, _vbo, 0, 2 * sizeof(float));
-        glVertexArrayAttribFormat (_vao, 0, 2, GL_FLOAT, GL_FALSE, 0);
-        glEnableVertexArrayAttrib (_vao, 0);
-        glVertexArrayAttribBinding(_vao, 0, 0);
+        glVertexArrayVertexBuffer (Vao, 0, Vbo, 0, 2 * sizeof(float));
+        glVertexArrayAttribFormat (Vao, 0, 2, GL_FLOAT, GL_FALSE, 0);
+        glEnableVertexArrayAttrib (Vao, 0);
+        glVertexArrayAttribBinding(Vao, 0, 0);
     }
 
     void Destroy() {
-        GLUtil::DestroyVertexArray (_vao); 
-        GLUtil::DestroyVertexBuffer(_vbo); 
+        GLUtil::DestroyVertexArray (Vao); 
+        GLUtil::DestroyVertexBuffer(Vbo); 
     }
 
     void Draw(const Shader &shader, Camera3D &camera, const glm::mat4 &projection, const glm::vec3 &lightDirection) {
@@ -37,7 +37,7 @@ namespace Sun {
         shader.SetMatrix4("view", camera.GetViewMatrix());
         shader.SetMatrix4("projection", projection);
 
-        glBindVertexArray(_vao);
+        glBindVertexArray(Vao);
         glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);

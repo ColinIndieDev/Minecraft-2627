@@ -5,9 +5,9 @@
 #include <glm/gtc/type_ptr.hpp>
 
 namespace DirectionalShadow {
-    inline uint32_t _depthMapFbo = 0, _depthMaps = 0;
-    inline uint32_t _matricesUBO = 0;
-    inline uint32_t _resolution = 0;
+    inline uint32_t DepthMapFbo = 0, DepthMaps = 0;
+    inline uint32_t MatricesUBO = 0;
+    inline uint32_t Resolution = 0;
 
     void CreateFramebuffer(uint32_t resolution, uint32_t totalCascades);
 

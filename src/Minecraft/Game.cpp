@@ -1,14 +1,17 @@
-#include "Minecraft.hpp"
+#include "Game.hpp"
 
 #include <algorithm>
 
-#include <Environment/Cubemap.hpp>
+#include <glm/ext/matrix_transform.hpp>
+
 #include <Core/Window.hpp>
 #include <PostProcessing/HDR.hpp>
-#include <PostProcessing/Bloom.hpp>
 #include <PostProcessing/Godrays.hpp>
+#include <PostProcessing/LensFlare.hpp>
 #include <Environment/Sun.hpp>
+#include <Environment/Cubemap.hpp>
 #include <Lighting/Shadow.hpp>
+#include <Effects/Blur.hpp>
 
 #include "Config.hpp"
 #include "BlockTexture.hpp"
@@ -20,9 +23,10 @@ void FramebufferSizeCallback(GLFWwindow *window, int width, int height) {
         return;
     }
     perspective = glm::perspective(glm::radians(camera.fov), (float)width / height, ZNEAR, ZFAR);
+    bloomBlur.Resize(width, height);
     HDR::Resize(width, height);
-    Bloom::Resize(width, height);
     Godrays::Resize(width, height);
+    LensFlare::Resize(width, height);
 
     glViewport(0, 0, width, height);
 }
@@ -257,6 +261,10 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
                                     "shader_resources/sun/occlusionSunShader.frag");
         modelShader        = Shader("shader_resources/models/modelShader.vert",
                                     "shader_resources/models/modelShader.frag");
+        downSampleShader   = Shader("shader_resources/pp/quadShader.vert",
+                                    "shader_resources/effects/downSampleShader.frag");
+        lensFlareShader    = Shader("shader_resources/pp/quadShader.vert",
+                                    "shader_resources/pp/lensFlareShader.frag");
 #pragma endregion
 
         perspective = glm::perspective(glm::radians(camera.fov), (float)Window::ScreenWidth / Window::ScreenHeight, ZNEAR, ZFAR);
@@ -271,16 +279,16 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
         };
         map = Cubemap(paths);
 
+        bloomBlur = BlurBuffer(Window::ScreenWidth, Window::ScreenHeight);
+
         Sun::Init();
         DirectionalShadow::Init(Config::Shadow.shadowResolution, Config::Shadow.shadowCascadeLevels.size() + 1);
         HDR::Init(Window::ScreenWidth, Window::ScreenHeight);
-        Bloom::Init(Window::ScreenWidth, Window::ScreenHeight);
         Godrays::Init(Window::ScreenWidth, Window::ScreenHeight);
+        LensFlare::Init(Window::ScreenWidth, Window::ScreenHeight, "assets/lenscolor.png", "assets/mcdirt.png", "assets/lensstar.png");
 
         textureArray = GetTextureArray();
         textureArrayNormals = GetTextureArrayNormals();
-
-        model = Model("assets/jeffrey_epstein/scene.gltf");
 
         if (Config::Msaa.msaa) glEnable(GL_MULTISAMPLE);
 
@@ -290,6 +298,9 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
         hdrShader.SetTextureBinding("hdrBuffer", 0);
         hdrShader.SetTextureBinding("bloomBlur", 1);
         hdrShader.SetTextureBinding("occlusionBuffer", 2);
+        hdrShader.SetTextureBinding("lensFlareBuffer", 3);
+        hdrShader.SetTextureBinding("lensDirt", 4);
+        hdrShader.SetTextureBinding("starburst", 5);
 
         vertexPullShader.SetTextureBinding("tex", 0);
         vertexPullShader.SetTextureBinding("shadowMap", 1);
@@ -398,7 +409,7 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
         vertexPullShader.SetVector4("leavesColor", Config::Environment.leavesColor);
 
         glBindTextureUnit(0, textureArray);
-        glBindTextureUnit(1, DirectionalShadow::_depthMaps);
+        glBindTextureUnit(1, DirectionalShadow::DepthMaps);
         glBindTextureUnit(2, textureArrayNormals);
 #pragma endregion
 
@@ -411,11 +422,18 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
         }
 
         // TODO testing here
-        modelShader.Use();
-        modelShader.SetMatrix4("projection", perspective);
-        modelShader.SetMatrix4("view", camera.GetViewMatrix());
-        modelShader.SetMatrix4("transform", glm::mat4(1.0f));
-        model.Draw(modelShader);
+        // glDisable(GL_CULL_FACE);
+        // modelShader.Use();
+        // modelShader.SetMatrix4("projection", perspective);
+        // modelShader.SetMatrix4("view", camera.GetViewMatrix());
+
+        // glm::mat4 modelTransform = glm::mat4(1);
+
+        // modelTransform = glm::translate(modelTransform, glm::vec3(10, 0, 0));
+        // modelTransform = glm::scale(modelTransform, glm::vec3(10));
+        // modelShader.SetMatrix4("transform", modelTransform);
+        // model2.Draw(modelShader);
+        // glEnable(GL_CULL_FACE);
 
         sunShader.Use();
         sunShader.SetVector3("sunColor", Config::Environment.sunColor);
@@ -427,14 +445,15 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
         }
         HDR::UnbindFramebuffer();
 
-        bool horizontal = false;
         if (Config::Bloom.bloom) {
-            horizontal = Bloom::BlurColorBuffer(blurShader, Config::Msaa.msaa ? HDR::_msaaColorBuffers[1] : HDR::_colorBuffers[1], Config::Bloom.totalBlurAmount);
+            bloomBlur.BlurColorBuffer(blurShader, Config::Msaa.msaa ? HDR::MsaaColorBuffers[1] : HDR::ColorBuffers[1], Config::Bloom.totalBlurAmount);
         }
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 #pragma region Shader Setup
+        LensFlare::ApplyLensFlare(blurShader, downSampleShader, lensFlareShader, HDR::ColorBuffers[0], Window::ScreenWidth, Window::ScreenHeight);
+
         hdrShader.Use();
         hdrShader.SetBool("bloom", Config::Bloom.bloom);
         hdrShader.SetBool("hdr", Config::Hdr.hdr);
@@ -447,19 +466,26 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
         hdrShader.SetFloat("density", Config::GodRay.density);
         hdrShader.SetFloat("weight", Config::GodRay.weight);
         hdrShader.SetFloat("godRayExposure", Config::GodRay.godRayExposure);
+        // Lens flare stuff
+        hdrShader.SetFloat("dirtIntensity", 1.0f);
+        hdrShader.SetFloat("starburstIntensity", 1.0f);
+        hdrShader.SetFloat("flareIntensity", 1.0f);
 
         hdrShader.SetVector3("cameraPos", camera.pos);
         hdrShader.SetVector3("lightDirection", Config::Environment.dirLightDirection);
         hdrShader.SetMatrix4("projection", perspective);
         hdrShader.SetMatrix4("view", camera.GetViewMatrix());
 
-        glBindTextureUnit(0, HDR::_colorBuffers[0]);
+        glBindTextureUnit(0, HDR::ColorBuffers[0]);
         if (Config::Bloom.bloom) {
-            glBindTextureUnit(1, Bloom::PingPongColorBuffers[!horizontal]);
+            glBindTextureUnit(1, bloomBlur.GetBlurBuffer());
         }
         if (Config::GodRay.godRays) {
-            glBindTextureUnit(2, Godrays::_occlusionColorBuffer);
+            glBindTextureUnit(2, Godrays::OcclusionColorBuffer);
         }
+        glBindTextureUnit(3, LensFlare::ColorBuffer);
+        glBindTextureUnit(4, LensFlare::LensDirtTexture);
+        glBindTextureUnit(5, LensFlare::StarburstTexture);
 #pragma endregion
 
         HDR::DrawScreenQuad();
@@ -474,10 +500,12 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
 
         Config::DestroyMenu();
 
-        Bloom::Destroy();
+        bloomBlur.Destroy();
+
         HDR::Destroy();
         DirectionalShadow::Destroy();
         Sun::Destroy();
+        LensFlare::Destroy();
 
         Window::Close();
     }

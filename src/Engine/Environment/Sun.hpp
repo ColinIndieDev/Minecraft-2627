@@ -7,7 +7,7 @@
 #include <Core/Camera3D.hpp>
 
 namespace Sun {
-    inline uint32_t _vao = 0, _vbo = 0;
+    inline uint32_t Vao = 0, Vbo = 0;
 
     void Init();
     void Destroy();

@@ -24,6 +24,7 @@ namespace Window {
 
     void Init(uint32_t width, uint32_t height, std::string title, bool debugMode);
     void Close();
+    void Destroy();
 
     void Update();
     void Swap();

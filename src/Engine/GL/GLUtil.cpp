@@ -1,5 +1,7 @@
 #include "GLUtil.hpp"
 
+#include <cmath>
+
 namespace GLUtil {
     uint32_t LoadTexture(const TextureCreateData &data) {
         uint32_t texture = 0;
@@ -13,7 +15,8 @@ namespace GLUtil {
         int w = 0, h = 0, c = 0;
         uint8_t *pixels = stbi_load(data.path.c_str(), &w, &h, &c, 4);
         if (pixels) {
-            glTextureStorage2D(texture, 1, GL_SRGB8_ALPHA8, w, h);
+            int mipLevels = 1 + (int)(floor(log2(fmax(w, h))));
+            glTextureStorage2D(texture, mipLevels, data.gammaCorrection ? GL_SRGB8_ALPHA8 : GL_RGBA8, w, h);
             glTextureSubImage2D(texture, 0, 0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
             glGenerateTextureMipmap(texture);
         } else {

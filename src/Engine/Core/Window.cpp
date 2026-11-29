@@ -121,6 +121,10 @@ namespace Window {
     }
 
     void Close() {
+        glfwSetWindowShouldClose(WindowPtr, true);
+    }
+
+    void Destroy() {
         glfwTerminate();
     }
 }
