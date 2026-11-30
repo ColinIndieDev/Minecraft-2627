@@ -446,14 +446,28 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
         HDR::UnbindFramebuffer();
 
         if (Config::Bloom.bloom) {
-            bloomBlur.BlurColorBuffer(blurShader, Config::Msaa.msaa ? HDR::MsaaColorBuffers[1] : HDR::ColorBuffers[1], Config::Bloom.totalBlurAmount);
+            bloomBlur.BlurColorBuffer(blurShader, HDR::ColorBuffers[HDR::COLOR_BUFFER_BRIGHT], Config::Bloom.totalBlurAmount);
+        }
+
+        if (Config::LensFlare.enabled) {
+            lensFlareShader.Use();
+            lensFlareShader.SetFloat("threshold", Config::LensFlare.threshold);
+            lensFlareShader.SetFloat("intensity", Config::LensFlare.intensity);
+            lensFlareShader.SetInt("ghostCount", Config::LensFlare.ghostCount);
+            lensFlareShader.SetFloat("ghostSpacing", Config::LensFlare.ghostSpacing);
+            lensFlareShader.SetFloat("ghostIntensity", Config::LensFlare.ghostIntensity);
+            lensFlareShader.SetFloat("distortion", Config::LensFlare.distortion);
+            lensFlareShader.SetVector3("chromaticDistortion", Config::LensFlare.chromaticDistortion);
+            lensFlareShader.SetFloat("aspectRatio", (float)Window::ScreenWidth / Window::ScreenHeight);
+            lensFlareShader.SetFloat("haloRadius", Config::LensFlare.haloRadius);
+            lensFlareShader.SetFloat("haloThickness", Config::LensFlare.haloThickness);
+
+            LensFlare::ApplyLensFlare(blurShader, downSampleShader, lensFlareShader, HDR::ColorBuffers[HDR::COLOR_BUFFER_NORMAL], Window::ScreenWidth, Window::ScreenHeight);
         }
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 #pragma region Shader Setup
-        LensFlare::ApplyLensFlare(blurShader, downSampleShader, lensFlareShader, HDR::ColorBuffers[0], Window::ScreenWidth, Window::ScreenHeight);
-
         hdrShader.Use();
         hdrShader.SetBool("bloom", Config::Bloom.bloom);
         hdrShader.SetBool("hdr", Config::Hdr.hdr);
@@ -467,21 +481,22 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
         hdrShader.SetFloat("weight", Config::GodRay.weight);
         hdrShader.SetFloat("godRayExposure", Config::GodRay.godRayExposure);
         // Lens flare stuff
-        hdrShader.SetFloat("dirtIntensity", 1.0f);
-        hdrShader.SetFloat("starburstIntensity", 1.0f);
-        hdrShader.SetFloat("flareIntensity", 1.0f);
+        hdrShader.SetBool("lensFlare", Config::LensFlare.enabled);
+        hdrShader.SetFloat("dirtIntensity", Config::LensFlare.dirtIntensity);
+        hdrShader.SetFloat("starburstIntensity", Config::LensFlare.starburstIntensity);
+        hdrShader.SetFloat("flareIntensity", Config::LensFlare.flareIntensity);
 
         hdrShader.SetVector3("cameraPos", camera.pos);
         hdrShader.SetVector3("lightDirection", Config::Environment.dirLightDirection);
         hdrShader.SetMatrix4("projection", perspective);
         hdrShader.SetMatrix4("view", camera.GetViewMatrix());
 
-        glBindTextureUnit(0, HDR::ColorBuffers[0]);
+        glBindTextureUnit(0, HDR::ColorBuffers[HDR::COLOR_BUFFER_NORMAL]);
         if (Config::Bloom.bloom) {
             glBindTextureUnit(1, bloomBlur.GetBlurBuffer());
         }
         if (Config::GodRay.godRays) {
-            glBindTextureUnit(2, Godrays::OcclusionColorBuffer);
+            glBindTextureUnit(2, Godrays::OcclusionColorBuffer); // HDR::ColorBuffers[HDR::COLOR_BUFFER_LIGHT_OCCLUSION]);
         }
         glBindTextureUnit(3, LensFlare::ColorBuffer);
         glBindTextureUnit(4, LensFlare::LensDirtTexture);

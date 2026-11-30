@@ -8,6 +8,9 @@ in vec2 texCoords;
 uniform sampler2D flareTexture;
 uniform sampler1D lensColor;
 
+uniform float threshold;
+uniform float intensity;
+
 uniform int ghostCount;
 uniform float ghostSpacing;
 uniform float ghostIntensity;
@@ -18,13 +21,18 @@ uniform float aspectRatio;
 uniform float haloRadius;
 uniform float haloThickness;
 
+// Chapmans threshold function
+vec3 ApplyThreshold(vec3 color, float threshold) {
+    return max(color - vec3(threshold), vec3(0.0));
+}
+
 vec3 SampleDistorted(vec2 uv, vec2 direction, vec3 amount) {
     vec2 texel = 1.0 / vec2(textureSize(flareTexture, 0));
     vec2 off = direction * texel * distortion;
 
-    return vec3(texture(flareTexture, uv + off * amount.r).r,
-                texture(flareTexture, uv + off * amount.g).g,
-                texture(flareTexture, uv + off * amount.b).b);
+    return vec3(ApplyThreshold(texture(flareTexture, uv + off * amount.r).rgb, threshold).r * intensity,
+                ApplyThreshold(texture(flareTexture, uv + off * amount.g).rgb, threshold).g * intensity,
+                ApplyThreshold(texture(flareTexture, uv + off * amount.b).rgb, threshold).b * intensity);
 }
 
 vec3 GenHalo() {
@@ -48,7 +56,7 @@ vec3 GenHalo() {
     float ringDistance = abs(d - haloRadius);
     float haloWeight = 1.0 - smoothstep(haloThickness * 0.5, haloThickness, ringDistance);
 
-    return texture(flareTexture, warpedTexCoords).rgb * haloWeight;
+    return ApplyThreshold(texture(flareTexture, warpedTexCoords).rgb, threshold) * intensity * haloWeight;
 }
 
 void main() {

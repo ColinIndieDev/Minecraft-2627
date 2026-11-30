@@ -7,14 +7,6 @@ uniform sampler2D src;
 uniform vec2 srcResolution;
 uniform int blockSize;
 
-const float threshold = 1.0;
-const float intensity = 1.0;
-
-// Chapmans threshold function
-vec3 ApplyThreshold(vec3 color, float threshold) {
-    return max(color - vec3(threshold), vec3(0.0));
-}
-
 void main() {
     vec2 texel = 1.0 / srcResolution;
     vec2 center = texCoords + vec2(float(blockSize) - 1.0) * 0.5 * texel;
@@ -27,7 +19,6 @@ void main() {
         }
     }
 
-
     vec3 color = sum.rgb / float(blockSize * blockSize);
-    fragColor = vec4(ApplyThreshold(color, threshold) * intensity, 1.0);
+    fragColor = vec4(color, 1.0);
 }

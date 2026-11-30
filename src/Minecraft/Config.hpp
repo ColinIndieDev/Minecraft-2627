@@ -86,6 +86,24 @@ struct MsaaConfig {
     void HandleConfig(ImFont *fontBig);
 };
 
+struct LensFlareConfig {
+    bool enabled = true;
+    float threshold = 1.0f;
+    float intensity = 1.0f;
+    int ghostCount = 5;
+    float ghostSpacing = 0.35f;
+    float ghostIntensity = 0.5f;
+    float distortion = 2.0f;
+    glm::vec3 chromaticDistortion = glm::vec3(-1, 0, 1);
+    float haloRadius = 0.35f;
+    float haloThickness = 0.08f;
+    float dirtIntensity = 1.0f;
+    float starburstIntensity = 1.0f;
+    float flareIntensity = 1.0f;
+
+    void HandleConfig(ImFont *fontBig);
+};
+
 namespace Config {
     inline ShadowConfig Shadow;
     inline FogConfig Fog;
@@ -95,6 +113,7 @@ namespace Config {
     inline EnvironmentConfig Environment;
     inline NormalMappingConfig NormalMapping;
     inline MsaaConfig Msaa;
+    inline LensFlareConfig LensFlare;
 
     inline ImFont* MenuFont = NULL;
     inline ImFont* MenuFontBig = NULL;

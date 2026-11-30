@@ -115,19 +115,10 @@ namespace LensFlare {
         Blur.BlurColorBuffer(BlurShader, DownSample.GetBuffer(), 10);
 
         shader.Use();
-        shader.SetInt("ghostCount", 5);
-        shader.SetFloat("ghostSpacing", 0.15f);
-        shader.SetFloat("ghostIntensity", 0.5f);
-        shader.SetFloat("distortion", 2.0f);
-        shader.SetVector3("chromaticDistortion", glm::vec3(-1, 0, 1));
-        shader.SetFloat("aspectRatio", (float)width / height);
-        shader.SetFloat("haloRadius", 0.35f);
-        shader.SetFloat("haloThickness", 0.08f);
         shader.SetInt("flareTexture", 0);
         shader.SetInt("lensColor", 1);
 
         glBindFramebuffer(GL_FRAMEBUFFER, Fbo);
-        glViewport(0, 0, Window::ScreenWidth, Window::ScreenHeight);
         glBindTextureUnit(0, Blur.GetBlurBuffer());
         glBindTextureUnit(1, LensColorTexture);
         glBindVertexArray(Vao);

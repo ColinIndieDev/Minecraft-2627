@@ -26,6 +26,7 @@ uniform float density;
 uniform float weight;
 uniform float godRayExposure;
 // Lens flare
+uniform bool lensFlare;
 uniform float dirtIntensity;
 uniform float starburstIntensity;
 uniform float flareIntensity;
@@ -87,8 +88,9 @@ void main() {
     if (godRays) {
         color += ComputeGodRay();
     }
-
-    color += ComputeLensFlare();
+    if (lensFlare) {
+        color += ComputeLensFlare();
+    }
 
     if (hdr) {
         color = AcesFilm(color * exposure);

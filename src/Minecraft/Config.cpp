@@ -117,6 +117,26 @@ void GodRayConfig::HandleConfig(ImFont *fontBig) {
     ImGui::SliderFloat("Exposure##1", &godRayExposure, 0.0f, 2.0f);
 }
 
+void LensFlareConfig::HandleConfig(ImFont *fontBig) {
+    ImGui::PushFont(fontBig);
+    ImGui::Text("Lens Flare");
+    ImGui::PopFont();
+
+    ImGui::Checkbox("Enable", &enabled);
+    ImGui::SliderFloat("Flare Intensity", &flareIntensity, 0.0f, 10.0f);
+    ImGui::SliderFloat("Lens Dirt Intensity", &dirtIntensity, 0.0f, 10.0f);
+    ImGui::SliderFloat("Starburst Intensity", &starburstIntensity, 0.0f, 10.0f);
+    ImGui::SliderFloat("Bright Threshold", &threshold, 0.0f, 10.0f);
+    ImGui::SliderFloat("Bright Intensity", &intensity, 0.0f, 10.0f);
+    ImGui::SliderInt("Ghost Count", &ghostCount, 0, 10);
+    ImGui::SliderFloat("Ghost Spacing", &ghostSpacing, 0.0f, 10.0f);
+    ImGui::SliderFloat("Ghost Intensity", &ghostIntensity, 0.0f, 10.0f);
+    ImGui::SliderFloat("Distortion", &distortion, 0.0f, 10.0f);
+    ImGui::SliderFloat3("Chromatic Distortion", (float *)&chromaticDistortion, -10.0f, 10.0f);
+    ImGui::SliderFloat("Halo Radius", &haloRadius, 0.0f, 10.0f);
+    ImGui::SliderFloat("Halo Thickness", &haloRadius, 0.0f, 10.0f);
+}
+
 namespace Config {
     void InitMenu() {
         IMGUI_CHECKVERSION();
@@ -196,6 +216,8 @@ namespace Config {
                     Bloom.HandleConfig(MenuFontBig);
 
                     GodRay.HandleConfig(MenuFontBig);
+
+                    LensFlare.HandleConfig(MenuFontBig);
 
                     ImGui::PopFont();
                 }

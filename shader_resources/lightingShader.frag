@@ -184,11 +184,12 @@ void main() {
     }
 
     float brightness = dot(result, vec3(0.2126, 0.7152, 0.0722));
-    if (brightness > 1.0) {
-        brightColor = vec4(result, color.a * fogFactor);
-    } else {
-        brightColor = vec4(0.0, 0.0, 0.0, 1.0);
-    }
+    float threshold = 1.0;
+    float knee = 0.5;
+    float soft = clamp(brightness - threshold + knee, 0.0, 2.0 * knee);
+    soft = soft * soft / (4.0 * knee + 0.00001);
+    float contribution = max(brightness - threshold, soft);
+    brightColor = vec4(result * contribution / max(brightness, 0.00001), 1.0);
 
     fragColor = vec4(result, color.a * fogFactor);
 }

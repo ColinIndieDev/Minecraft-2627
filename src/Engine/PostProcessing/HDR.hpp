@@ -5,6 +5,11 @@
 #include <glad/glad.h>
 
 namespace HDR {
+    enum ColorBufferType {
+        COLOR_BUFFER_NORMAL = 0,
+        COLOR_BUFFER_BRIGHT
+    };
+
     inline uint32_t Fbo = 0, RboDepth = 0; 
     inline uint32_t ColorBuffers[2] = {0};
     inline uint32_t MsaaFbo = 0, MsaaRboDepth = 0; 
