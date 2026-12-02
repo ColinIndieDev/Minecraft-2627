@@ -1,6 +1,8 @@
 #version 450 core
 
 // John Chapmans Pseudo Lens Flare
+// https://john-chapman.github.io/2017/11/05/pseudo-lens-flare.html
+
 out vec4 fragColor;
 
 in vec2 texCoords;
@@ -68,7 +70,7 @@ void main() {
 
     vec3 result = vec3(0.0);
     for (int i = 0; i < ghostCount; ++i) {
-        vec2 sampleUV = uv + ghostVector * float(i);
+        vec2 sampleUV = fract(uv + ghostVector * vec2(i));
 
         if (any(lessThan(sampleUV, vec2(0.0))) || any(greaterThan(sampleUV, vec2(1.0)))) continue;
 

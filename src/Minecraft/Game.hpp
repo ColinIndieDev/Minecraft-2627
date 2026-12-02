@@ -13,6 +13,7 @@
 #include <Objects/Model.hpp>
 #include <Effects/Blur.hpp>
 #include <Effects/DownSample.hpp>
+#include <UI/Text.hpp>
 
 #include "Chunk.hpp"
 
@@ -28,6 +29,7 @@ namespace Game {
     inline int viewDistance = DEFAULT_VIEW_DISTANCE;
 
     inline glm::mat4 perspective;
+    inline glm::mat4 orthographic;
     inline Camera3D camera(glm::vec3(30, 90, 30), 45.0f, 0.1f);
 
     inline auto cmpNearestChunk = [](const auto& a, const auto& b) {
@@ -65,6 +67,8 @@ namespace Game {
     inline Frustum frustum;
     inline BlurBuffer bloomBlur;
 
+    inline Text::Font font;
+
     inline Model model;
     inline Model model2;
 
@@ -81,6 +85,7 @@ namespace Game {
     inline Shader lensFlareShader;
     inline Shader ambientOcclusionShader;
     inline Shader depthPrepassShader;
+    inline Shader textShader;
 
     inline uint32_t textureArray = 0;
     inline uint32_t textureArrayNormals = 0;

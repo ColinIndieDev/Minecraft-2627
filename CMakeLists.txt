@@ -7,28 +7,15 @@ set(CMAKE_C_STANDARD 99)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-#### Debug ####
-
 if (CMAKE_BUILD_TYPE STREQUAL "Debug")
     add_compile_options(-g -O0 -fno-omit-frame-pointer)
-    add_compile_options(
-        -fsanitize=address,undefined
-        -fno-omit-frame-pointer
-        -g
-        -O0
-    )
-    add_link_options(
-        -fsanitize=address,undefined
-    )
+    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer -g -O0)
+    add_link_options(-fsanitize=address,undefined)
 endif()
-
-#### Dev ####
 
 if (CMAKE_BUILD_TYPE STREQUAL "Dev")
     add_compile_options(-g -O2 -DNDEBUG)
 endif()
-
-#### Release ####
 
 if (CMAKE_BUILD_TYPE STREQUAL "Release")
     add_compile_options(-g -O3 -DNDEBUG)
@@ -42,25 +29,25 @@ find_package(OpenGL REQUIRED)
 
 # GLM
 FetchContent_Declare(
-        glm
-        GIT_REPOSITORY https://github.com/g-truc/glm.git
-        GIT_TAG master
+    glm
+    GIT_REPOSITORY https://github.com/g-truc/glm.git
+    GIT_TAG master
 )
 FetchContent_MakeAvailable(glm)
 
 # STB
 FetchContent_Declare(
-        stb
-        GIT_REPOSITORY https://github.com/nothings/stb.git
-        GIT_TAG master
+    stb
+    GIT_REPOSITORY https://github.com/nothings/stb.git
+    GIT_TAG master
 )
 FetchContent_MakeAvailable(stb)
 
 # FastNoiseLite
 FetchContent_Declare(
-        fastnoiselite
-        GIT_REPOSITORY https://github.com/Auburn/FastNoiseLite.git
-        GIT_TAG master
+    fastnoiselite
+    GIT_REPOSITORY https://github.com/Auburn/FastNoiseLite.git
+    GIT_TAG master
 )
 FetchContent_MakeAvailable(fastnoiselite)
 
@@ -72,6 +59,14 @@ FetchContent_Declare(
     GIT_SHALLOW TRUE
 )
 FetchContent_MakeAvailable(imgui)
+
+# freetype
+FetchContent_Declare(
+    freetype
+    GIT_REPOSITORY https://github.com/freetype/freetype.git
+    GIT_TAG VER-2-14-1
+)
+FetchContent_MakeAvailable(freetype)
 
 # Assimp
 FetchContent_Declare(
@@ -111,8 +106,10 @@ add_executable(${CMAKE_PROJECT_NAME}
     src/Engine/PostProcessing/Godrays.cpp
     src/Engine/PostProcessing/HDR.cpp
     src/Engine/PostProcessing/LensFlare.cpp
+    src/Engine/PostProcessing/AmbientOcclusion.cpp
     src/Engine/Effects/Blur.cpp
     src/Engine/Effects/DownSample.cpp
+    src/Engine/UI/Text.cpp
 
     src/Minecraft/Chunk.cpp
     src/Minecraft/Game.cpp
@@ -147,4 +144,5 @@ target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE
     OpenGL::GL
     imgui
     assimp
+    freetype
 )

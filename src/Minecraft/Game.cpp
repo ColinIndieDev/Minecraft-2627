@@ -13,6 +13,7 @@
 #include <Environment/Cubemap.hpp>
 #include <Lighting/Shadow.hpp>
 #include <Effects/Blur.hpp>
+#include <UI/Text.hpp>
 
 #include "Config.hpp"
 #include "BlockTexture.hpp"
@@ -24,6 +25,7 @@ void FramebufferSizeCallback(GLFWwindow *window, int width, int height) {
         return;
     }
     perspective = glm::perspective(glm::radians(camera.fov), (float)width / height, ZNEAR, ZFAR);
+    orthographic = glm::ortho(0, width, 0, height);
     bloomBlur.Resize(width, height);
     HDR::Resize(width, height);
     Godrays::Resize(width, height);
@@ -269,12 +271,15 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
                                     "shader_resources/pp/lensFlareShader.frag");
         depthPrepassShader = Shader("shader_resources/depth_prepass/depthPrepassShader.vert",
                                     "shader_resources/depth_prepass/depthPrepassShader.frag");
+        textShader         = Shader("shader_resources/ui/textShader.vert",
+                                    "shader_resources/ui/textShader.frag");
 
         ambientOcclusionShader = Shader("shader_resources/pp/quadShader.vert",
                                         "shader_resources/ambientOcclusionShader.frag");
 #pragma endregion
 
         perspective = glm::perspective(glm::radians(camera.fov), (float)Window::ScreenWidth / Window::ScreenHeight, ZNEAR, ZFAR);
+        orthographic = glm::ortho(0, (int)Window::ScreenWidth, 0, (int)Window::ScreenHeight);
 
         std::string paths[6] = {
             "assets/sky/px.png",
@@ -287,6 +292,8 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
         map = Cubemap(paths);
 
         bloomBlur = BlurBuffer(Window::ScreenWidth, Window::ScreenHeight);
+
+        font = Text::Font("assets/fonts/Minecraft.ttf");
 
         Sun::Init();
         DirectionalShadow::Init(Config::Shadow.shadowResolution, Config::Shadow.shadowCascadeLevels.size() + 1);
@@ -324,6 +331,8 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
         ambientOcclusionShader.SetTextureBinding("depthBuffer", 0);
         ambientOcclusionShader.SetTextureBinding("normalBuffer", 1);
         ambientOcclusionShader.SetTextureBinding("noiseTexture", 2);
+
+        textShader.SetTextureBinding("tex", 0);
 #pragma endregion
     }
 
@@ -365,6 +374,7 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
             
             Godrays::UnbindOcclusionFramebuffer();
         }
+        Godrays::SampleDown(downSampleShader, Window::ScreenWidth, Window::ScreenHeight);
 #pragma endregion
         
 #pragma region Ambient Occlusion Prepass
@@ -538,7 +548,7 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
             glBindTextureUnit(1, bloomBlur.GetBlurBuffer());
         }
         if (Config::GodRay.godRays) {
-            glBindTextureUnit(2, Godrays::OcclusionColorBuffer);
+            glBindTextureUnit(2, Godrays::DownSample.GetBuffer());
         }
         glBindTextureUnit(3, LensFlare::ColorBuffer);
         glBindTextureUnit(4, LensFlare::LensDirtTexture);
@@ -547,6 +557,13 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
 #pragma endregion
 
         HDR::DrawScreenQuad();
+
+        glDisable(GL_DEPTH_TEST);
+        textShader.Use();
+        textShader.SetMatrix4("projection", orthographic);
+        textShader.SetColor("color", glm::vec4(0, 0, 255, 255));
+        Text::RenderText(font, "Hello world!");
+        glEnable(GL_DEPTH_TEST);
 
         Config::RenderMenu();
 
@@ -564,6 +581,7 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
         DirectionalShadow::Destroy();
         Sun::Destroy();
         LensFlare::Destroy();
+        Godrays::Destroy();
         AO::Destroy();
 
         Window::Close();

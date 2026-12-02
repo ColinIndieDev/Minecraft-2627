@@ -58,8 +58,10 @@ namespace AO {
         }
 
         glCreateTextures(GL_TEXTURE_2D, 1, &SsaoNoiseTexture);
-        glTextureStorage2D(SsaoNoiseTexture, 1, GL_RGBA32F, 4, 4);
+
+        glTextureStorage2D (SsaoNoiseTexture, 1, GL_RGBA32F, 4, 4);
         glTextureSubImage2D(SsaoNoiseTexture, 0, 0, 0, 4, 4, GL_RGB, GL_FLOAT, SsaoNoise);
+
         glTextureParameteri(SsaoNoiseTexture, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTextureParameteri(SsaoNoiseTexture, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         glTextureParameteri(SsaoNoiseTexture, GL_TEXTURE_WRAP_S, GL_REPEAT);
@@ -79,24 +81,26 @@ namespace AO {
         };
 
         glCreateVertexArrays(1, &Vao);
-        glCreateBuffers(1, &Vbo);
-        glNamedBufferData(Vbo, sizeof(vertices), vertices, GL_STATIC_DRAW);
+        glCreateBuffers     (1, &Vbo);
+
+        glNamedBufferData        (Vbo, sizeof(vertices), vertices, GL_STATIC_DRAW);
         glVertexArrayVertexBuffer(Vao, 0, Vbo, 0, 5 * sizeof(float));
-        glVertexArrayAttribFormat(Vao, 0, 3, GL_FLOAT, GL_FALSE, 0);
-        glEnableVertexArrayAttrib(Vao, 0);
-        glVertexArrayAttribFormat(Vao, 1, 2, GL_FLOAT, GL_FALSE, 3 * sizeof(float));
-        glEnableVertexArrayAttrib(Vao, 1);
+
+        glVertexArrayAttribFormat (Vao, 0, 3, GL_FLOAT, GL_FALSE, 0);
+        glEnableVertexArrayAttrib (Vao, 0);
+        glVertexArrayAttribFormat (Vao, 1, 2, GL_FLOAT, GL_FALSE, 3 * sizeof(float));
+        glEnableVertexArrayAttrib (Vao, 1);
         glVertexArrayAttribBinding(Vao, 0, 0);
         glVertexArrayAttribBinding(Vao, 1, 0);
     }
 
     void Resize(uint32_t screenWidth, uint32_t screenHeight) {
         GLUtil::DestroyFramebuffer(SsaoFbo);
-        GLUtil::DestroyTexture(SsaoColorBuffer);
+        GLUtil::DestroyTexture    (SsaoColorBuffer);
 
         GLUtil::DestroyFramebuffer(PrepassFbo);
-        GLUtil::DestroyTexture(PrepassNormalBuffer);
-        GLUtil::DestroyTexture(PrepassDepthBuffer);
+        GLUtil::DestroyTexture    (PrepassNormalBuffer);
+        GLUtil::DestroyTexture    (PrepassDepthBuffer);
 
         CreateFramebuffers(screenWidth, screenHeight);
         blur.Resize(screenWidth, screenHeight);
@@ -104,15 +108,15 @@ namespace AO {
 
     void Destroy() {
         GLUtil::DestroyFramebuffer(SsaoFbo);
-        GLUtil::DestroyTexture(SsaoColorBuffer);
+        GLUtil::DestroyTexture    (SsaoColorBuffer);
 
         GLUtil::DestroyFramebuffer(PrepassFbo);
-        GLUtil::DestroyTexture(PrepassNormalBuffer);
-        GLUtil::DestroyTexture(PrepassDepthBuffer);
+        GLUtil::DestroyTexture    (PrepassNormalBuffer);
+        GLUtil::DestroyTexture    (PrepassDepthBuffer);
 
         GLUtil::DestroyTexture(SsaoNoiseTexture);
 
-        GLUtil::DestroyVertexArray(Vao);
+        GLUtil::DestroyVertexArray (Vao);
         GLUtil::DestroyVertexBuffer(Vbo);
 
         blur.Destroy();

@@ -1,6 +1,7 @@
 #include "Godrays.hpp"
 
 #include <GL/GLUtil.hpp>
+#include <Core/Shader.hpp>
 
 namespace Godrays {
     void CreateFramebuffer(uint32_t screenWidth, uint32_t screenHeight) {
@@ -37,6 +38,14 @@ namespace Godrays {
         CreateFramebuffer(screenWidth, screenHeight); 
     }
 
+    void Destroy() {
+        GLUtil::DestroyFramebuffer (OcclusionFbo);
+        GLUtil::DestroyRenderbuffer(OcclusionRboDepth);
+        GLUtil::DestroyTexture     (OcclusionColorBuffer);
+
+        DownSample.Destroy();
+    }
+
     void BindOcclusionFramebuffer() {
         glBindFramebuffer(GL_FRAMEBUFFER, OcclusionFbo);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -45,5 +54,9 @@ namespace Godrays {
     void UnbindOcclusionFramebuffer() {
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    }
+
+    void SampleDown(const Shader &downSampleShader, uint32_t screenWidth, uint32_t screenHeight) {
+        DownSample.DownSampleSrc(downSampleShader, OcclusionColorBuffer, screenWidth, screenHeight, 4);
     }
 }
