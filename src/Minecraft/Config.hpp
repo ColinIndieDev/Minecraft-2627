@@ -80,8 +80,8 @@ struct NormalMappingConfig {
 };
 
 struct MsaaConfig {
-    bool prevMsaa = false;
-    bool msaa = false;
+    bool prevMsaa = true;
+    bool msaa = true;
 
     void HandleConfig(ImFont *fontBig);
 };
@@ -104,6 +104,12 @@ struct LensFlareConfig {
     void HandleConfig(ImFont *fontBig);
 };
 
+struct AmbientOcclusionConfig {
+    bool enabled = true;
+
+    void HandleConfig(ImFont *fontBig);
+};
+
 namespace Config {
     inline ShadowConfig Shadow;
     inline FogConfig Fog;
@@ -114,6 +120,7 @@ namespace Config {
     inline NormalMappingConfig NormalMapping;
     inline MsaaConfig Msaa;
     inline LensFlareConfig LensFlare;
+    inline AmbientOcclusionConfig AmbientOcclusion;
 
     inline ImFont* MenuFont = NULL;
     inline ImFont* MenuFontBig = NULL;

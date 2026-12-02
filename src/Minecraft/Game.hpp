@@ -79,6 +79,8 @@ namespace Game {
     inline Shader modelShader;
     inline Shader downSampleShader;
     inline Shader lensFlareShader;
+    inline Shader ambientOcclusionShader;
+    inline Shader depthPrepassShader;
 
     inline uint32_t textureArray = 0;
     inline uint32_t textureArrayNormals = 0;

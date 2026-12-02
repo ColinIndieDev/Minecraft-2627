@@ -6,8 +6,8 @@ namespace HDR {
     void CreateFramebuffer(uint32_t screenWidth, uint32_t screenHeight) {
         glCreateFramebuffers(1, &Fbo);
 
-        glCreateTextures(GL_TEXTURE_2D, 2, ColorBuffers);
-        for (int i = 0; i < 2; ++i) {
+        glCreateTextures(GL_TEXTURE_2D, 3, ColorBuffers);
+        for (int i = 0; i < 3; ++i) {
             glTextureStorage2D (ColorBuffers[i], 1, GL_RGBA16F, screenWidth, screenHeight);
             glTextureParameteri(ColorBuffers[i], GL_TEXTURE_MIN_FILTER, GL_LINEAR);
             glTextureParameteri(ColorBuffers[i], GL_TEXTURE_MAG_FILTER, GL_LINEAR);
@@ -15,12 +15,13 @@ namespace HDR {
             glNamedFramebufferTexture(Fbo, GL_COLOR_ATTACHMENT0 + i, ColorBuffers[i], 0);
         }
 
-        glCreateRenderbuffers     (1, &RboDepth);
-        glNamedRenderbufferStorage(RboDepth, GL_DEPTH_COMPONENT24, screenWidth, screenHeight);
+        glCreateTextures(GL_TEXTURE_2D, 1, &DepthBuffer);
 
-        glNamedFramebufferRenderbuffer(Fbo, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, RboDepth);
+        glTextureStorage2D(DepthBuffer, 1, GL_DEPTH_COMPONENT24, screenWidth, screenHeight);
+        
+        glNamedFramebufferTexture(Fbo, GL_DEPTH_ATTACHMENT, DepthBuffer, 0);
 
-        glNamedFramebufferDrawBuffers(Fbo, 2, (uint32_t[]){ GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1 });
+        glNamedFramebufferDrawBuffers(Fbo, 3, (uint32_t[]){ GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT2 });
 
         if (glCheckNamedFramebufferStatus(Fbo, GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
             fprintf(stderr, "HDR Framebuffer incomplete\n");
@@ -31,18 +32,19 @@ namespace HDR {
     void CreateMSAAFramebuffer(uint32_t screenWidth, uint32_t screenHeight) {
         glCreateFramebuffers(1, &MsaaFbo);
 
-        glCreateTextures(GL_TEXTURE_2D_MULTISAMPLE, 2, MsaaColorBuffers);
-        for (int i = 0; i < 2; ++i) {
+        glCreateTextures(GL_TEXTURE_2D_MULTISAMPLE, 3, MsaaColorBuffers);
+        for (int i = 0; i < 3; ++i) {
             glTextureStorage2DMultisample(MsaaColorBuffers[i], MsaaSamples, GL_RGBA16F, screenWidth, screenHeight, GL_TRUE);
             glNamedFramebufferTexture    (MsaaFbo, GL_COLOR_ATTACHMENT0 + i, MsaaColorBuffers[i], 0);
         }
 
-        glCreateRenderbuffers                (1, &MsaaRboDepth);
-        glNamedRenderbufferStorageMultisample(MsaaRboDepth, MsaaSamples, GL_DEPTH_COMPONENT24, screenWidth, screenHeight);
+        glCreateTextures(GL_TEXTURE_2D_MULTISAMPLE, 1, &MsaaDepthBuffer);
 
-        glNamedFramebufferRenderbuffer(MsaaFbo, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, MsaaRboDepth);
+        glTextureStorage2DMultisample(MsaaDepthBuffer, MsaaSamples, GL_DEPTH_COMPONENT24, screenWidth, screenHeight, GL_TRUE);
+        
+        glNamedFramebufferTexture(MsaaFbo, GL_DEPTH_ATTACHMENT, MsaaDepthBuffer, 0);
 
-        glNamedFramebufferDrawBuffers(MsaaFbo, 2, (uint32_t[]){ GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1 });
+        glNamedFramebufferDrawBuffers(MsaaFbo, 3, (uint32_t[]){ GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT2 });
 
         if (glCheckNamedFramebufferStatus(MsaaFbo, GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
             fprintf(stderr, "MSAA HDR Framebuffer incomplete\n");
@@ -77,14 +79,16 @@ namespace HDR {
 
     void Resize(uint32_t screenWidth, uint32_t screenHeight) {
         GLUtil::DestroyFramebuffer (Fbo);
-        GLUtil::DestroyTexture     (ColorBuffers[COLOR_BUFFER_NORMAL]);
+        GLUtil::DestroyTexture     (ColorBuffers[COLOR_BUFFER_DEFAULT]);
         GLUtil::DestroyTexture     (ColorBuffers[COLOR_BUFFER_BRIGHT]);
-        GLUtil::DestroyRenderbuffer(RboDepth);
+        GLUtil::DestroyTexture     (ColorBuffers[COLOR_BUFFER_NORMALS]);
+        GLUtil::DestroyTexture     (DepthBuffer);
 
         GLUtil::DestroyFramebuffer (MsaaFbo);
-        GLUtil::DestroyTexture     (MsaaColorBuffers[COLOR_BUFFER_NORMAL]);
+        GLUtil::DestroyTexture     (MsaaColorBuffers[COLOR_BUFFER_DEFAULT]);
         GLUtil::DestroyTexture     (MsaaColorBuffers[COLOR_BUFFER_BRIGHT]);
-        GLUtil::DestroyRenderbuffer(MsaaRboDepth);
+        GLUtil::DestroyTexture     (MsaaColorBuffers[COLOR_BUFFER_NORMALS]);
+        GLUtil::DestroyTexture     (MsaaDepthBuffer);
 
         CreateFramebuffer    (screenWidth, screenHeight);
         CreateMSAAFramebuffer(screenWidth, screenHeight);
@@ -92,14 +96,16 @@ namespace HDR {
 
     void Destroy() {
         GLUtil::DestroyFramebuffer (Fbo);
-        GLUtil::DestroyTexture     (ColorBuffers[COLOR_BUFFER_NORMAL]);
+        GLUtil::DestroyTexture     (ColorBuffers[COLOR_BUFFER_DEFAULT]);
         GLUtil::DestroyTexture     (ColorBuffers[COLOR_BUFFER_BRIGHT]);
-        GLUtil::DestroyRenderbuffer(RboDepth);
+        GLUtil::DestroyTexture     (ColorBuffers[COLOR_BUFFER_NORMALS]);
+        GLUtil::DestroyTexture     (DepthBuffer);
 
         GLUtil::DestroyFramebuffer (MsaaFbo);
-        GLUtil::DestroyTexture     (MsaaColorBuffers[COLOR_BUFFER_NORMAL]);
+        GLUtil::DestroyTexture     (MsaaColorBuffers[COLOR_BUFFER_DEFAULT]);
         GLUtil::DestroyTexture     (MsaaColorBuffers[COLOR_BUFFER_BRIGHT]);
-        GLUtil::DestroyRenderbuffer(MsaaRboDepth);
+        GLUtil::DestroyTexture     (MsaaColorBuffers[COLOR_BUFFER_NORMALS]);
+        GLUtil::DestroyTexture     (MsaaDepthBuffer);
 
         GLUtil::DestroyVertexArray (Vao);
         GLUtil::DestroyVertexBuffer(Vbo);
@@ -111,14 +117,16 @@ namespace HDR {
     }
 
     void ResolveFramebuffer(uint32_t screenWidth, uint32_t screenHeight) {
-        for (int i = 0; i < 2; ++i) {
+        for (int i = 0; i < 3; ++i) {
             glNamedFramebufferReadBuffer(MsaaFbo, GL_COLOR_ATTACHMENT0 + i);
             glNamedFramebufferDrawBuffer(Fbo, GL_COLOR_ATTACHMENT0 + i);
 
             // Ofc assuming screen size = framebuffer size
             glBlitNamedFramebuffer(MsaaFbo, Fbo, 0, 0, screenWidth, screenHeight, 0, 0, screenWidth, screenHeight, GL_COLOR_BUFFER_BIT, GL_NEAREST);
         }
-        glNamedFramebufferDrawBuffers(Fbo, 2, (uint32_t[]){ GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1 });
+        glNamedFramebufferDrawBuffers(Fbo, 3, (uint32_t[]){ GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT2 });
+
+        glBlitNamedFramebuffer(MsaaFbo, Fbo, 0, 0, screenWidth, screenHeight, 0, 0, screenWidth, screenHeight, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
     }
 
     void UnbindFramebuffer() {

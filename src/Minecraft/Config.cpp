@@ -99,7 +99,7 @@ void BloomConfig::HandleConfig(ImFont *fontBig) {
     ImGui::Text("Bloom");
     ImGui::PopFont();
 
-    ImGui::Checkbox("Enable##1", &bloom);
+    ImGui::Checkbox("Enable##4", &bloom);
     ImGui::SliderFloat("Intensity", &bloomIntensity, 0.0f, 3.0f);
     ImGui::SliderInt("Blur Amount", &totalBlurAmount, 1, 100);
 }
@@ -109,7 +109,7 @@ void GodRayConfig::HandleConfig(ImFont *fontBig) {
     ImGui::Text("Godrays");
     ImGui::PopFont();
 
-    ImGui::Checkbox("Enable##2", &godRays);
+    ImGui::Checkbox("Enable##5", &godRays);
     ImGui::SliderInt("Samples", &samples, 10, 1000);
     ImGui::SliderFloat("Decay", &decay, 0.0f, 2.0f);
     ImGui::SliderFloat("Density", &density, 0.0f, 2.0f);
@@ -119,10 +119,10 @@ void GodRayConfig::HandleConfig(ImFont *fontBig) {
 
 void LensFlareConfig::HandleConfig(ImFont *fontBig) {
     ImGui::PushFont(fontBig);
-    ImGui::Text("Lens Flare");
+    ImGui::Text("Lens Flare (John Chapman)");
     ImGui::PopFont();
 
-    ImGui::Checkbox("Enable", &enabled);
+    ImGui::Checkbox("Enable##6", &enabled);
     ImGui::SliderFloat("Flare Intensity", &flareIntensity, 0.0f, 10.0f);
     ImGui::SliderFloat("Lens Dirt Intensity", &dirtIntensity, 0.0f, 10.0f);
     ImGui::SliderFloat("Starburst Intensity", &starburstIntensity, 0.0f, 10.0f);
@@ -135,6 +135,14 @@ void LensFlareConfig::HandleConfig(ImFont *fontBig) {
     ImGui::SliderFloat3("Chromatic Distortion", (float *)&chromaticDistortion, -10.0f, 10.0f);
     ImGui::SliderFloat("Halo Radius", &haloRadius, 0.0f, 10.0f);
     ImGui::SliderFloat("Halo Thickness", &haloRadius, 0.0f, 10.0f);
+}
+
+void AmbientOcclusionConfig::HandleConfig(ImFont *fontBig) {
+    ImGui::PushFont(fontBig);
+    ImGui::Text("Ambient Occlusion (SSAO)");
+    ImGui::PopFont();
+
+    ImGui::Checkbox("Enable##7", &enabled);
 }
 
 namespace Config {
@@ -156,39 +164,9 @@ namespace Config {
         ImGui::NewFrame();
 
         if (ShouldRenderMenu) {
-            if (ImGui::Begin("Menu")) {
+            if (ImGui::Begin("Configuration")) {
                 if (ImGui::CollapsingHeader("General")) {
                     ImGui::PushFont(MenuFont);
-
-                    ImGui::PushFont(MenuFontBig);
-                    ImGui::Text("Performance");
-                    ImGui::PopFont();
-                    ImGui::Text("FPS: %d", Window::Fps);
-                    ImGui::Text("Last frame: %.1fms", Window::Dt * 1000.0f);
-                    ImGui::PushFont(MenuFontBig);
-                    ImGui::Text("Memory");
-                    ImGui::PopFont();
-                    ImGui::Text("Heap memory (current): %zu MiB", HeapTrack::cur / 1024 / 1024);
-                    ImGui::Text("Heap memory (peak): %zu MiB", HeapTrack::peak / 1024 / 1024);
-                    ImGui::Text("Stack memory (current): %.3f MiB", StackTracker::GetStackUsage() / 1024.0 / 1024.0);
-
-                    pthread_mutex_lock(&Game::workerMutex);
-                    uint64_t chunkStats[6] = {0};
-                    for (auto &[pos, chunk] : Game::chunks) {
-                        chunkStats[(uint32_t)chunk.genState]++;
-                    }
-
-                    ImGui::PushFont(MenuFontBig);
-                    ImGui::Text("Chunks");
-                    ImGui::PopFont();
-                    ImGui::Text("Terrain generated: %zu", chunkStats[0]);
-                    ImGui::Text("Queued: %zu", chunkStats[1]);
-                    ImGui::Text("Building: %zu", chunkStats[2]);
-                    ImGui::Text("Ready to upload: %zu", chunkStats[3]);
-                    ImGui::Text("Dirty: %zu", chunkStats[5]);
-                    ImGui::Text("Ready: %zu", chunkStats[4]);
-                    ImGui::Text("Total: %zu", Game::chunks.size());
-                    pthread_mutex_unlock(&Game::workerMutex);
 
                     Shadow.HandleConfig(MenuFontBig);
 
@@ -202,6 +180,8 @@ namespace Config {
                     NormalMapping.HandleConfig(MenuFontBig);
 
                     Msaa.HandleConfig(MenuFontBig);
+
+                    AmbientOcclusion.HandleConfig(MenuFontBig);
 
                     ImGui::PopFont();
                 }
@@ -229,6 +209,57 @@ namespace Config {
 
                     ImGui::PopFont();
                 }
+            }
+            ImGui::End();
+            
+            if (ImGui::Begin("Profiler")) {
+                ImGui::PushFont(MenuFont);
+
+                ImGui::PushFont(MenuFontBig);
+                ImGui::Text("Performance");
+                ImGui::PopFont();
+
+                {
+                    static float frames[300] = {0};
+                    static int frameIndex = 0;
+
+                    if (frameIndex == 300 - 1) {
+                        memcpy(frames, frames + 1, (300 - 1) * sizeof(float));
+                    } else {
+                        frameIndex++;
+                    }
+                    frames[frameIndex] = Window::Fps;
+                    ImGui::PlotHistogram("FPS History", frames, 300, 0, NULL, 0.0f, 300.0f, ImVec2(300, 100));
+                }
+
+                ImGui::Text("FPS: %d", Window::Fps);
+                ImGui::Text("Last frame: %.1fms", Window::Dt * 1000.0f);
+                ImGui::PushFont(MenuFontBig);
+                ImGui::Text("Memory");
+                ImGui::PopFont();
+                ImGui::Text("Heap memory (current): %zu MiB", HeapTrack::cur / 1024 / 1024);
+                ImGui::Text("Heap memory (peak): %zu MiB", HeapTrack::peak / 1024 / 1024);
+                ImGui::Text("Stack memory (current): %.3f MiB", StackTracker::GetStackUsage() / 1024.0 / 1024.0);
+
+                pthread_mutex_lock(&Game::workerMutex);
+                uint64_t chunkStats[6] = {0};
+                for (auto &[pos, chunk] : Game::chunks) {
+                    chunkStats[(uint32_t)chunk.genState]++;
+                }
+
+                ImGui::PushFont(MenuFontBig);
+                ImGui::Text("Chunks");
+                ImGui::PopFont();
+                ImGui::Text("Terrain generated: %zu", chunkStats[0]);
+                ImGui::Text("Queued: %zu", chunkStats[1]);
+                ImGui::Text("Building: %zu", chunkStats[2]);
+                ImGui::Text("Ready to upload: %zu", chunkStats[3]);
+                ImGui::Text("Dirty: %zu", chunkStats[5]);
+                ImGui::Text("Ready: %zu", chunkStats[4]);
+                ImGui::Text("Total: %zu", Game::chunks.size());
+                pthread_mutex_unlock(&Game::workerMutex);
+                
+                ImGui::PopFont();
             }
             ImGui::End();
         }

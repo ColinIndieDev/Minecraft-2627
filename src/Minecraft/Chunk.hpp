@@ -20,9 +20,9 @@ enum class ChunkGenState : uint8_t {
 #define MAX_CHUNK_WIDTH 16
 #define MAX_CHUNK_HEIGHT 256
 
-#define MIN_PLAINS_HEIGHT 50 /* Default: 50 */
-#define MAX_PLAINS_HEIGHT 200 /* Default: 200 */
-#define SEA_LEVEL 90
+#define MIN_PLAINS_HEIGHT 10 /* Default: 50 */
+#define MAX_PLAINS_HEIGHT 50 /* Default: 200 */
+#define SEA_LEVEL 20
 
 struct Chunk {
     ChunkGenState genState = ChunkGenState::TerrainGenerated;     

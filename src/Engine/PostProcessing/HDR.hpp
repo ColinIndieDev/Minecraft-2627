@@ -6,14 +6,15 @@
 
 namespace HDR {
     enum ColorBufferType {
-        COLOR_BUFFER_NORMAL = 0,
-        COLOR_BUFFER_BRIGHT
+        COLOR_BUFFER_DEFAULT = 0,
+        COLOR_BUFFER_BRIGHT,
+        COLOR_BUFFER_NORMALS
     };
 
-    inline uint32_t Fbo = 0, RboDepth = 0; 
-    inline uint32_t ColorBuffers[2] = {0};
-    inline uint32_t MsaaFbo = 0, MsaaRboDepth = 0; 
-    inline uint32_t MsaaColorBuffers[2] = {0};
+    inline uint32_t Fbo = 0, DepthBuffer = 0; 
+    inline uint32_t ColorBuffers[3] = {0};
+    inline uint32_t MsaaFbo = 0, MsaaDepthBuffer = 0; 
+    inline uint32_t MsaaColorBuffers[3] = {0};
     inline uint32_t MsaaSamples = 4;
     inline uint32_t Vao = 0, Vbo = 0;
 

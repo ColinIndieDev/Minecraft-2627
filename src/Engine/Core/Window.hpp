@@ -31,9 +31,6 @@ namespace Window {
 
     bool ShouldClose();
 
-    float GetDeltaTime();
-    uint32_t GetFPS();
-
     void Clear(const glm::vec4 &color);
 
     bool GetKeyPressed(int key);

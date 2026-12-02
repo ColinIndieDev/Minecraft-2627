@@ -8,6 +8,7 @@
 #include <PostProcessing/HDR.hpp>
 #include <PostProcessing/Godrays.hpp>
 #include <PostProcessing/LensFlare.hpp>
+#include <PostProcessing/AmbientOcclusion.hpp>
 #include <Environment/Sun.hpp>
 #include <Environment/Cubemap.hpp>
 #include <Lighting/Shadow.hpp>
@@ -27,6 +28,7 @@ void FramebufferSizeCallback(GLFWwindow *window, int width, int height) {
     HDR::Resize(width, height);
     Godrays::Resize(width, height);
     LensFlare::Resize(width, height);
+    AO::Resize(width, height);
 
     glViewport(0, 0, width, height);
 }
@@ -265,6 +267,11 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
                                     "shader_resources/effects/downSampleShader.frag");
         lensFlareShader    = Shader("shader_resources/pp/quadShader.vert",
                                     "shader_resources/pp/lensFlareShader.frag");
+        depthPrepassShader = Shader("shader_resources/depth_prepass/depthPrepassShader.vert",
+                                    "shader_resources/depth_prepass/depthPrepassShader.frag");
+
+        ambientOcclusionShader = Shader("shader_resources/pp/quadShader.vert",
+                                        "shader_resources/ambientOcclusionShader.frag");
 #pragma endregion
 
         perspective = glm::perspective(glm::radians(camera.fov), (float)Window::ScreenWidth / Window::ScreenHeight, ZNEAR, ZFAR);
@@ -286,6 +293,7 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
         HDR::Init(Window::ScreenWidth, Window::ScreenHeight);
         Godrays::Init(Window::ScreenWidth, Window::ScreenHeight);
         LensFlare::Init(Window::ScreenWidth, Window::ScreenHeight, "assets/lenscolor.png", "assets/mcdirt.png", "assets/lensstar.png");
+        AO::Init(Window::ScreenWidth, Window::ScreenHeight);
 
         textureArray = GetTextureArray();
         textureArrayNormals = GetTextureArrayNormals();
@@ -305,10 +313,17 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
         vertexPullShader.SetTextureBinding("tex", 0);
         vertexPullShader.SetTextureBinding("shadowMap", 1);
         vertexPullShader.SetTextureBinding("texNormal", 2);
+        vertexPullShader.SetTextureBinding("ambientOcclusionBuffer", 3);
 
         occlusionShader.SetTextureBinding("tex", 0);
 
+        depthPrepassShader.SetTextureBinding("tex", 0);
+
         modelShader.SetTextureBinding("texture_diffuse1", 0);
+
+        ambientOcclusionShader.SetTextureBinding("depthBuffer", 0);
+        ambientOcclusionShader.SetTextureBinding("normalBuffer", 1);
+        ambientOcclusionShader.SetTextureBinding("noiseTexture", 2);
 #pragma endregion
     }
 
@@ -328,6 +343,7 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
         Config::DisplayMenu();
         Window::Clear(glm::vec4(0, 0, 0, 255));
 
+#pragma region Godray Prepass
         if (Config::GodRay.godRays) {
             Godrays::BindOcclusionFramebuffer();
             occlusionShader.Use();
@@ -348,10 +364,32 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
             Sun::Draw(occlusionSunShader, camera, perspective, Config::Environment.dirLightDirection);
             
             Godrays::UnbindOcclusionFramebuffer();
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         }
+#pragma endregion
+        
+#pragma region Ambient Occlusion Prepass
+        if (Config::AmbientOcclusion.enabled) {
+            AO::BindPrepassFramebuffer();
+            depthPrepassShader.Use();
+            depthPrepassShader.SetMatrix4("projection", perspective);
+            depthPrepassShader.SetMatrix4("view", camera.GetViewMatrix());
+            glBindTextureUnit(0, textureArray);
 
-#pragma region Shadow Rendering
+            for (auto &chunk : chunksSorted) {
+                chunk->Render(depthPrepassShader, camera.pos);
+            }
+
+            for (auto &chunk : chunksSorted) {
+                chunk->RenderTransparent(depthPrepassShader, camera.pos);
+            }
+
+            AO::UnbindPrepassFramebuffer();
+
+            AO::GenTexture(ambientOcclusionShader, blurShader, perspective, AO::PrepassDepthBuffer, AO::PrepassNormalBuffer);
+        }
+#pragma endregion
+
+#pragma region Shadow Prepass
         if (Config::Shadow.drawShadows) {
             DirectionalShadow::LoadLightSpaceMatricesToBuffer(Config::Shadow.shadowCascadeLevels, perspective, camera.GetViewMatrix(), 
                                                               glm::normalize(-Config::Environment.dirLightDirection), 
@@ -373,6 +411,7 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
         }
 #pragma endregion
 
+#pragma region Forward Rendering (HDR)
         HDR::BindFramebuffer(Config::Msaa.msaa);
 
 #pragma region Rendering Scene
@@ -403,6 +442,7 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
         vertexPullShader.SetBool("fog", Config::Fog.fog);
         vertexPullShader.SetBool("shadows", Config::Shadow.drawShadows);
         vertexPullShader.SetBool("normalMapping", Config::NormalMapping.normalMapping);
+        vertexPullShader.SetBool("ambientOcclusion", Config::AmbientOcclusion.enabled);
 
         vertexPullShader.SetVector4("waterColor", Config::Environment.waterColor);
         vertexPullShader.SetVector4("grassColor", Config::Environment.grassColor);
@@ -411,6 +451,7 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
         glBindTextureUnit(0, textureArray);
         glBindTextureUnit(1, DirectionalShadow::DepthMaps);
         glBindTextureUnit(2, textureArrayNormals);
+        glBindTextureUnit(3, AO::blur.GetBlurBuffer());
 #pragma endregion
 
         for (auto &chunk : chunksSorted) {
@@ -444,6 +485,7 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
             HDR::ResolveFramebuffer(Window::ScreenWidth, Window::ScreenHeight);
         }
         HDR::UnbindFramebuffer();
+#pragma endregion
 
         if (Config::Bloom.bloom) {
             bloomBlur.BlurColorBuffer(blurShader, HDR::ColorBuffers[HDR::COLOR_BUFFER_BRIGHT], Config::Bloom.totalBlurAmount);
@@ -462,7 +504,7 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
             lensFlareShader.SetFloat("haloRadius", Config::LensFlare.haloRadius);
             lensFlareShader.SetFloat("haloThickness", Config::LensFlare.haloThickness);
 
-            LensFlare::ApplyLensFlare(blurShader, downSampleShader, lensFlareShader, HDR::ColorBuffers[HDR::COLOR_BUFFER_NORMAL], Window::ScreenWidth, Window::ScreenHeight);
+            LensFlare::ApplyLensFlare(blurShader, downSampleShader, lensFlareShader, HDR::ColorBuffers[HDR::COLOR_BUFFER_DEFAULT], Window::ScreenWidth, Window::ScreenHeight);
         }
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
@@ -491,16 +533,17 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
         hdrShader.SetMatrix4("projection", perspective);
         hdrShader.SetMatrix4("view", camera.GetViewMatrix());
 
-        glBindTextureUnit(0, HDR::ColorBuffers[HDR::COLOR_BUFFER_NORMAL]);
+        glBindTextureUnit(0, HDR::ColorBuffers[HDR::COLOR_BUFFER_DEFAULT]);
         if (Config::Bloom.bloom) {
             glBindTextureUnit(1, bloomBlur.GetBlurBuffer());
         }
         if (Config::GodRay.godRays) {
-            glBindTextureUnit(2, Godrays::OcclusionColorBuffer); // HDR::ColorBuffers[HDR::COLOR_BUFFER_LIGHT_OCCLUSION]);
+            glBindTextureUnit(2, Godrays::OcclusionColorBuffer);
         }
         glBindTextureUnit(3, LensFlare::ColorBuffer);
         glBindTextureUnit(4, LensFlare::LensDirtTexture);
         glBindTextureUnit(5, LensFlare::StarburstTexture);
+        // Normal buffer
 #pragma endregion
 
         HDR::DrawScreenQuad();
@@ -521,6 +564,7 @@ void KeyCallback(GLFWwindow* window, int key, int scancode, int action, int mods
         DirectionalShadow::Destroy();
         Sun::Destroy();
         LensFlare::Destroy();
+        AO::Destroy();
 
         Window::Close();
     }

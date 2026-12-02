@@ -140,7 +140,7 @@ Chunk::Chunk(const glm::ivec2 &position) : position(position) {
                     }
                 }
             }
-            if (rand() % 50 == 0 && height > SEA_LEVEL) {
+            if (rand() % 200 == 0 && height > SEA_LEVEL) {
                 GenerateTree(x, height, z, 3 + rand() % 4, maxHeight);
             }
         }

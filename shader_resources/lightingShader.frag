@@ -1,6 +1,7 @@
 #version 450 core
 layout (location = 0) out vec4 fragColor;
 layout (location = 1) out vec4 brightColor;
+layout (location = 2) out vec4 normalBuffer;
 
 in vec2 texCoords;
 flat in int texID;
@@ -21,11 +22,13 @@ struct DirectionalLight {
 uniform sampler2DArray tex;
 uniform sampler2DArray shadowMap;
 uniform sampler2DArray texNormal;
+uniform sampler2D ambientOcclusionBuffer;
 uniform vec4 inputColor;
 uniform vec3 viewPos;
 uniform bool shadows;
 uniform bool fog;
 uniform bool normalMapping;
+uniform bool ambientOcclusion;
 uniform int fogStartBlocks;
 uniform int fogEndBlocks;
 uniform float normalStrength;
@@ -126,6 +129,9 @@ void main() {
         TBN = transpose(mat3(T, B, N));
     }
 
+    vec3 n = normalize(mat3(view) * normalize(N));
+    normalBuffer = vec4(n, 1.0);
+
     // Apply green color if texture is the grass top block texture
     if (texID == BLOCK_TEXTURE_GRASS_TOP) {
         color = grassColor * texture(tex, vec3(texCoords, texID));
@@ -147,7 +153,12 @@ void main() {
         discard;
     }
 
-    vec3 ambient = linearToSRGB(directionalLight.ambient) * color.rgb;
+    float ao = 1.0;
+    if (ambientOcclusion) {
+        vec2 aoTexCoords = gl_FragCoord.xy / vec2(textureSize(ambientOcclusionBuffer, 0));
+        ao = texture(ambientOcclusionBuffer, aoTexCoords).r;
+    }
+    vec3 ambient = linearToSRGB(directionalLight.ambient) * color.rgb * ao;
     vec3 norm = vec3(0.0);
     if (normalMapping) {
         // Normal textures are LabPBR which has to be "encrypted" like this
